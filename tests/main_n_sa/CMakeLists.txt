@@ -20,8 +20,7 @@ macro(DEFINE_LAUNCH_TEST_NSA _name _use_zip)
                               -DUSE_MPI=${USE_MPI}
                               -DMPI_RUN=${MPI_RUN}
                               -DTEST_NAME=${_name}
-                              -DN_DIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/diff.py
-                              -DSA_DIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/diffContingencies.py
+                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/compareReferences.py
                               -DSA_CHECK_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/checkContingencies.py
                               -DUSE_ZIP=${_use_zip}
                               -P ${CMAKE_SOURCE_DIR}/cmake/TestMainNSA.cmake
@@ -36,8 +35,7 @@ macro(DEFINE_LAUNCH_TEST_NSA_ZIPNAMED _name _zip_name)
                               -DUSE_MPI=${USE_MPI}
                               -DMPI_RUN=${MPI_RUN}
                               -DTEST_NAME=${_name}
-                              -DN_DIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/diff.py
-                              -DSA_DIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/diffContingencies.py
+                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/compareReferences.py
                               -DSA_CHECK_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/checkContingencies.py
                               -DUSE_ZIP=YES
                               -DZIP_NAME=${_zip_name}
