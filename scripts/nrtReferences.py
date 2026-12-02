@@ -40,6 +40,14 @@ RELEASE_STEADY_STATE_OUTPUTS = frozenset(["STEADYSTATE"])
 RELEASE_SECURITY_ANALYSIS_OUTPUTS = frozenset(["CONSTRAINTS", "LOSTEQ"])
 
 
+# Tests that have no reference of their own, but are compared with the references of another test of the same kind.
+# The results must be identical, except the name of the test in the names and in the content of the .par and .dyd files.
+SHARED_REFERENCES = {}
+for _kind in (STEADY_STATE, SECURITY_ANALYSIS, STEADY_STATE_AND_SECURITY_ANALYSIS):
+    SHARED_REFERENCES[(_kind, "launch_archive")] = "launch"
+    SHARED_REFERENCES[(_kind, "launch_archive_named")] = "launch"
+
+
 class NrtError(Exception):
     """Error in the environment or in the arguments, as opposed to a difference with a reference"""
 
@@ -72,9 +80,18 @@ def read_result_lines(path):
     return [line.replace(dfl_home, "") for line in read_lines(path)]
 
 
-def compare_text(result, reference):
-    # the reference is not filtered: an absolute path in a reference must be detected as a difference
-    lines = zip_longest(read_result_lines(result), read_lines(reference))
+def compare_text(result, reference, name_replacement=None):
+    """
+    Compare two text files line by line
+
+    name_replacement: pair (text, replacement) to apply to the reference when it is the one of another test. It is not
+    applied to the result, otherwise a result containing by mistake the name of the other test would not be detected.
+    """
+    # the absolute paths are not filtered in the reference: there must be none, so they must be detected as a difference
+    reference_lines = read_lines(reference)
+    if name_replacement:
+        reference_lines = [line.replace(*name_replacement) for line in reference_lines]
+    lines = zip_longest(read_result_lines(result), reference_lines)
     for number, (result_line, reference_line) in enumerate(lines, start=1):
         if result_line != reference_line:
             return "first difference at line {}".format(number)
@@ -98,11 +115,12 @@ def compare_constraints(result, reference):
 class FilePair:
     """A result file, the associated reference file, and the way to compare them"""
 
-    def __init__(self, result, reference, comparator, is_produced):
+    def __init__(self, result, reference, comparator, is_produced, name_replacement=None):
         self.result = result
         self.reference = reference
         self.comparator = comparator
         self.is_produced = is_produced  # False if the current build is not supposed to produce the result
+        self.name_replacement = name_replacement  # only when the reference is the one of another test
 
     def has_result(self):
         return os.path.isfile(self.result)
@@ -113,6 +131,8 @@ class FilePair:
     def compare(self):
         """Return a description of the differences, None if there is no difference"""
         try:
+            if self.comparator is compare_text:
+                return compare_text(self.result, self.reference, self.name_replacement)
             return self.comparator(self.result, self.reference)
         except (NrtError, ImportError):
             raise
@@ -121,6 +141,8 @@ class FilePair:
 
     def update_reference(self):
         """Write the reference from the result, with the same filtering of the absolute paths as in the comparison"""
+        if self.name_replacement:
+            raise NrtError("{} is shared: it can be updated only by the test it belongs to".format(self.reference))
         directory = os.path.dirname(self.reference)
         if not os.path.isdir(directory):
             os.makedirs(directory)
@@ -148,7 +170,8 @@ class NrtTest:
         self.name = name
         self.build_type = build_type
         self.results = os.path.join(self.root, RESULTS_DIR, name)
-        self.references = os.path.join(self.root, REFERENCE_DIR, name)
+        self.reference_name = SHARED_REFERENCES.get((self.kind, name), name)
+        self.references = os.path.join(self.root, REFERENCE_DIR, self.reference_name)
         self.config_path = config_path or os.path.join(self.root, "res", "config_" + name + ".json")
 
     def __str__(self):
@@ -156,6 +179,10 @@ class NrtTest:
 
     def has_results(self):
         return os.path.isdir(self.results)
+
+    def has_shared_references(self):
+        """True if the references are those of another test"""
+        return self.reference_name != self.name
 
     def get_pairs(self):
         """All the pairs for which at least one of the result and the reference exists, sorted by reference"""
@@ -173,16 +200,31 @@ class NrtTest:
         return sorted((pair for pair in pairs if pair.has_result() or pair.has_reference()), key=lambda pair: pair.reference)
 
     def _pair(self, result, reference, comparator, is_produced=True):
-        return FilePair(os.path.join(self.results, *result.split("/")), os.path.join(self.references, *reference.split("/")), comparator, is_produced)
+        name_replacement = (self._file_prefix(self.reference_name), self._file_prefix(self.name)) if self.has_shared_references() else None
+        return FilePair(os.path.join(self.results, *result.split("/")), os.path.join(self.references, *reference.split("/")), comparator,
+                        is_produced, name_replacement)
+
+    @staticmethod
+    def _file_prefix(test_name):
+        """Beginning of the name of the files that contain the name of the test"""
+        return "TestIIDM_" + test_name
 
     def _top_level_pairs(self):
-        names = set()
-        for directory in (self.results, self.references):
-            if os.path.isdir(directory):
-                names.update(name for name in os.listdir(directory) if name.endswith((".dyd", ".par")))
+        result_prefix = self._file_prefix(self.name)
+        reference_prefix = self._file_prefix(self.reference_name)
+        pairs = {}  # name of the result by name of the reference
+        if os.path.isdir(self.results):
+            for name in os.listdir(self.results):
+                if name.endswith((".dyd", ".par")):
+                    reference = reference_prefix + name[len(result_prefix):] if name.startswith(result_prefix) else name
+                    pairs[reference] = name
+        if os.path.isdir(self.references):
+            for name in os.listdir(self.references):
+                if name.endswith((".dyd", ".par")):
+                    pairs[name] = result_prefix + name[len(reference_prefix):] if name.startswith(reference_prefix) else name
         if self.kind in (SECURITY_ANALYSIS, STEADY_STATE_AND_SECURITY_ANALYSIS):
-            names.add("aggregatedResults.xml")
-        return [self._pair(name, name, compare_text) for name in names]
+            pairs["aggregatedResults.xml"] = "aggregatedResults.xml"
+        return [self._pair(result, reference, compare_text) for reference, result in pairs.items()]
 
     def _output_pairs(self, outputs, reference_directory, final_state, constraints, lost_equipments):
         prefix = reference_directory + "/" if reference_directory else ""
