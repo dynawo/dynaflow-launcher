@@ -76,6 +76,10 @@ class Updater:
         self.tests_without_reference = []  # tests without any reference
 
     def update(self, test):
+        if test.has_shared_references():
+            # a difference must not be hidden by an update: it has to be updated by, or fixed in, the test that owns the references
+            print("{}: ignored, uses the references of {}/{}".format(test, test.kind, test.reference_name))
+            return
         pairs = test.get_pairs()
         if not test.has_results():
             self.missing.append("{}: no result, was the test run?".format(test))

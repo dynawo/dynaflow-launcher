@@ -8,12 +8,14 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 
+#include "Log.h"
 #include "Par.h"
 #include "Tests.h"
 
 #include <boost/filesystem.hpp>
 
 #include <DYNMultiProcessingContext.h>
+#include <gtest_dynawo.h>
 
 testing::Environment *initXmlEnvironment();
 
@@ -301,6 +303,38 @@ TEST(TestPar, DynModel) {
   reference.append(filename);
 
   dfl::test::checkFilesEqual(outputPath.generic_string(), reference.generic_string());
+}
+
+TEST(TestPar, missingSettings) {
+  dfl::inputs::DynamicDataBaseManager manager(std::vector<boost::filesystem::path>(1, "res/setting_missing_parameters.xml"),
+                                              std::vector<boost::filesystem::path>(1, "res/assembling.xml"));
+  const std::string basename = "TestParMissingSettings";
+  dfl::inputs::Configuration config("res/config_activepowercompensation_p.json");
+  HVDCLineDefinitions hvdcDefs;
+  dfl::inputs::NetworkManager::BusMapRegulating noBuses;
+  dfl::algo::ShuntCounterDefinitions counters;
+  dfl::algo::LinesByIdDefinitions linesById;
+  dfl::algo::TransformersByIdDefinitions tfosById;
+
+  // mandatory parameter missing for a generator
+  std::vector<GeneratorDefinition> generatorsRpcl = {
+      GeneratorDefinition("G5", GeneratorDefinition::ModelType::SIGNALN_RPCL_INFINITE, "00", {}, 1., 10., -11., 110., 0, 0., "BUS_1")};
+  DynamicModelDefinitions noModel;
+  dfl::outputs::Par parWriterGenerator(dfl::outputs::Par::ParDefinition(basename, config, basename + ".par", generatorsRpcl, hvdcDefs, noBuses, manager,
+                                                                        counters, noModel, linesById, tfosById, {}, {}));
+  ASSERT_THROW_DYNAWO(parWriterGenerator.write(), DYN::Error::GENERAL, dfl::KeyError_t::MissingGeneratorHvdcParameterInSettings);
+
+  // mandatory parameter missing for a regulator of a secondary voltage control
+  std::vector<GeneratorDefinition> generators = {
+      GeneratorDefinition("G5", GeneratorDefinition::ModelType::SIGNALN_INFINITE, "00", {}, 1., 10., -11., 110., 0, 0., "BUS_1")};
+  DynamicModelDefinitions defs;
+  dfl::algo::DynamicModelDefinition svc("SVC", "DYNModelSecondaryVoltageControlSimplified");
+  svc.nodeConnections.insert(dfl::algo::DynamicModelDefinition::MacroConnection(
+      "SVCToGenerator", dfl::algo::DynamicModelDefinition::MacroConnection::ElementType::GENERATOR, "G5", ""));
+  defs.models.insert({svc.id, svc});
+  dfl::outputs::Par parWriterSVC(dfl::outputs::Par::ParDefinition(basename, config, basename + ".par", generators, hvdcDefs, noBuses, manager, counters, defs,
+                                                                  linesById, tfosById, {}, {}));
+  ASSERT_THROW_DYNAWO(parWriterSVC.write(), DYN::Error::GENERAL, dfl::KeyError_t::MissingSVCParameterInSettings);
 }
 
 TEST(TestPar, writeStaticVarCompensator) {

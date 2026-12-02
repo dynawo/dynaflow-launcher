@@ -54,6 +54,13 @@
     <par type="DOUBLE" name="Beta" value="1.2345679"/>
     <par type="DOUBLE" name="SNom_0" value="110.45"/>
     <par type="DOUBLE" name="SNom_1" value="110.45"/>
+    <!-- parameters unknown to dynaflow-launcher: must be transferred, with the index of the connected component -->
+    <par type="BOOL" name="newFlag" value="true"/>
+    <par type="DOUBLE" name="newPar_2" value="5"/>
+    <par type="INT" name="newPar_3" value="7"/>
+    <!-- must be ignored -->
+    <par type="INT" name="nbGenerators" value="99"/>
+    <par type="DOUBLE" name="newPar_12" value="9"/>
   </set>
   <set id="G5">
     <!-- G5 parameters -->
@@ -81,6 +88,13 @@
     <par type="DOUBLE" name="reactivePowerControlLoop_UStatorRefMaxPu" value="1.15"/>
     <par type="DOUBLE" name="reactivePowerControlLoop_UStatorRefMinPu" value="0.85"/>
     <par type="DOUBLE" name="generator_QNomAlt" value="10"/>
+    <!-- in conflict with the macro parameter set: the setting database prevails -->
+    <par type="DOUBLE" name="generator_KGover" value="2"/>
+    <!-- parameters unknown to dynaflow-launcher: must be transferred -->
+    <par type="BOOL" name="newBool" value="true"/>
+    <par type="INT" name="newInt" value="3"/>
+    <par type="STRING" name="newString" value="test"/>
+    <reference name="newRef" origData="IIDM" origName="p_pu" type="DOUBLE"/>
   </set>
   <set id="G8">
     <!-- G6 parameters -->
@@ -101,6 +115,12 @@
   </set>
   <set id="HVDCVSCLine1">
     <par name="hvdc_QNom" type="DOUBLE" value="70"/>
+    <!-- the value given for one side prevails -->
+    <par name="hvdc_LambdaPu" type="DOUBLE" value="4"/>
+    <par name="hvdc_Lambda1Pu" type="DOUBLE" value="3"/>
+    <!-- in conflict with the value computed by dynaflow-launcher: the setting database prevails -->
+    <par name="hvdc_KLosses" type="DOUBLE" value="0.5"/>
+    <reference name="hvdc_modeU20" origData="IIDM" origName="test" type="BOOL"/>
   </set>
   <set id="HVDCVSCLine2">
     <par name="acemulation_tFilter" type="DOUBLE" value="70"/>
