@@ -20,7 +20,7 @@ macro(DEFINE_LAUNCH_TEST_SA _name _use_zip)
                               -DUSE_MPI=${USE_MPI}
                               -DMPI_RUN=${MPI_RUN}
                               -DTEST_NAME=${_name}
-                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/diffContingencies.py
+                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/compareReferences.py
                               -DCHECK_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/checkContingencies.py
                               -DUSE_ZIP=${_use_zip}
                               -P ${CMAKE_SOURCE_DIR}/cmake/TestMainSA.cmake
@@ -35,7 +35,7 @@ macro(DEFINE_LAUNCH_TEST_SA_ZIPNAMED _name _zip_name)
                               -DUSE_MPI=${USE_MPI}
                               -DMPI_RUN=${MPI_RUN}
                               -DTEST_NAME=${_name}
-                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/diffContingencies.py
+                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/compareReferences.py
                               -DCHECK_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/checkContingencies.py
                               -DUSE_ZIP=YES
                               -DZIP_NAME=${_zip_name}
