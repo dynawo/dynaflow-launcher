@@ -22,7 +22,7 @@ macro(DEFINE_LAUNCH_TEST _name _use_zip)
                               -DPYTHON_COMMAND=${PYTHON_EXECUTABLE}
                               -DEXE=$<TARGET_FILE:DynaFlowLauncher>
                               -DTEST_NAME=${_name}
-                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/diff.py
+                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/compareReferences.py
                               -DUSE_ZIP=${_use_zip}
                               -P ${CMAKE_SOURCE_DIR}/cmake/TestMain.cmake
   )
@@ -34,7 +34,7 @@ macro(DEFINE_LAUNCH_TEST_ZIPNAMED _name _zip_name)
                               -DPYTHON_COMMAND=${PYTHON_EXECUTABLE}
                               -DEXE=$<TARGET_FILE:DynaFlowLauncher>
                               -DTEST_NAME=${_name}
-                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/diff.py
+                              -DDIFF_SCRIPT=${CMAKE_SOURCE_DIR}/scripts/compareReferences.py
                               -DUSE_ZIP=YES
                               -DZIP_NAME=${_zip_name}
                               -P ${CMAKE_SOURCE_DIR}/cmake/TestMain.cmake

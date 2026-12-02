@@ -264,10 +264,18 @@ You can use the script myEnvDFL.sh with the "tests" option. Dynaflow-launcher mu
 $> ./myEnvDFL.sh tests
 ```
 
-For MAIN and MAIN_SA unit tests, which are composed of complete Dyna&omega;o simulations, reference tests can be updated using the script myEnvDFL.sh
+For MAIN, MAIN_SA and MAIN_NSA tests, which are composed of complete Dyna&omega;o simulations, and for the .par and .dyd files of OUTPUTS unit tests, the references can be updated with the results of the last execution of the tests, using the script myEnvDFL.sh
 ```bash
-$> ./myEnvDFL.sh update-references
+$> ./myEnvDFL.sh update-references --dry-run                  # only print what would be done
+$> ./myEnvDFL.sh update-references                            # update all the references
+$> ./myEnvDFL.sh update-references main_sa/launch             # update the references of one test
+$> ./myEnvDFL.sh update-references 'main*/launch_*'           # update the references of several tests
+$> ./myEnvDFL.sh update-references --create main/my_new_test  # also create the missing references
 ```
+
+The tests must have been run with a Debug or Coverage build, as a Release build does not produce all the files that have a reference. With the option `--partial`, a Release build updates the references of the files it produces and lists the other ones.
+
+References are never removed by this command.
 
 ## Coverage
 Coverage analysis is based on ctest.

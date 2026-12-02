@@ -158,7 +158,11 @@ where [option] can be:
 
         =========== Tests
         tests                                     launch DynaFlow Launcher unit tests
-        update-references                         update MAIN tests references
+        update-references [filters] [options]     update tests references with the results of the last execution of the tests:
+                                                  - filters: tests to update, for example main_sa/launch or 'main*/launch_*' (default: all)
+                                                  - --dry-run: only print what would be done
+                                                  - --create: also create the missing references (requires a filter)
+                                                  - --partial: allow a Release build, that does not produce all the outputs
 
         =========== Launch
         launch [network] [config] --input-archive [archive]
@@ -747,7 +751,8 @@ version() {
 }
 
 update_references() {
-    ${DYNAWO_PYTHON_COMMAND} $HERE/updateMainReference.py
+    shift # name of the command
+    ${DYNAWO_PYTHON_COMMAND} $HERE/updateMainReference.py "$@"
 }
 
 apply_clang_format() {
@@ -957,7 +962,8 @@ case $CMD in
         unittest_gdb $ARGS || error_exit "Failed to perform tests with gdb"
         ;;
     update-references)
-        update_references || error_exit "Failed to update MAIN references"
+        set -f # the filters must not be expanded by the shell
+        update_references $ARGS || error_exit "Failed to update references"
         ;;
     format)
         apply_clang_format || error_exit "Failed to format files"
